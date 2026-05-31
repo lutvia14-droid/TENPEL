@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TENPEL — Sistem Pemilihan Peminatan</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #ddf0ff;
+  --sky-mid: #b8dff7;
+  --sky-deep: #7ec8f0;
+  --blue: #1a6fad;
+  --blue-dark: #0d4c7a;
+  --blue-btn: #1a6fad;
+  --gray-btn: #555e6e;
+  --accent: #00c2ff;
+  --accent2: #0af5c0;
+  --white: #ffffff;
+  --text: #0f1f30;
+  --text-light: #4a6580;
+  --border: #b0d4ed;
+  --glass: rgba(255,255,255,0.55);
+  --glass-border: rgba(180,220,255,0.7);
+  --shadow: 0 8px 32px rgba(26,111,173,0.13);
+  --radius: 18px;
+  --radius-sm: 10px;
+  --trans: all 0.32s cubic-bezier(.4,0,.2,1);
+  --ipa: #1a6fad;
+  --ips: #1aad8a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--sky);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* === BG ANIMATED BLOBS === */
+.bg-blobs {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.blob {
+  position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.22;
+  animation: blobFloat 12s ease-in-out infinite alternate;
+}
+.blob1 { width: 500px; height: 500px; background: #57b9f8; top: -100px; left: -100px; animation-duration: 14s; }
+.blob2 { width: 350px; height: 350px; background: #00c2ff; top: 40%; right: -80px; animation-duration: 10s; animation-delay: -3s; }
+.blob3 { width: 280px; height: 280px; background: #0af5c0; bottom: -60px; left: 30%; animation-duration: 16s; animation-delay: -6s; }
+@keyframes blobFloat { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.07); } }
+
+/* === GRID OVERLAY === */
+.grid-overlay {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(26,111,173,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,111,173,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* === SCREENS === */
+.screen {
+  display: none; position: relative; z-index: 1;
+  min-height: 100vh; width: 100%;
+  animation: fadeIn 0.45s ease;
+}
+.screen.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* === GLASS CARD === */
+.glass-card {
+  background: var(--glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1.5px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ==================== LOGIN SCREEN ==================== */
+#loginScreen {
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+.login-container {
+  width: 100%; max-width: 460px;
+  padding: 52px 44px 44px;
+  text-align: center;
+  position: relative;
+  animation: cardSlideIn 0.6s cubic-bezier(.22,1,.36,1);
+}
+@keyframes cardSlideIn { from { opacity: 0; transform: translateY(40px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.login-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px; font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #1a6fad 0%, #00c2ff 60%, #0af5c0 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+  text-shadow: none;
+}
+.login-tagline {
+  font-size: 12.5px; color: var(--text-light); font-weight: 400;
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 36px;
+}
+.login-screen-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--blue); font-weight: 600;
+  margin-bottom: 28px;
+  padding: 7px 16px; border-radius: 20px;
+  background: rgba(26,111,173,0.08);
+  display: inline-block;
+}
+.input-group {
+  margin-bottom: 16px; text-align: left;
+}
+.input-group label {
+  display: block; font-size: 12px; font-weight: 500;
+  color: var(--text-light); margin-bottom: 7px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+.input-field {
+  width: 100%; padding: 14px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.8);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14.5px; color: var(--text);
+  outline: none; transition: var(--trans);
+}
+.input-field:focus {
+  border-color: var(--blue);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(26,111,173,0.12);
+}
+.btn-enter {
+  width: 100%; margin-top: 10px;
+  padding: 15px;
+  background: linear-gradient(135deg, var(--blue) 0%, #0095d5 100%);
+  color: #fff; border: none; border-radius: var(--radius-sm);
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+  letter-spacing: 1px; cursor: pointer; transition: var(--trans);
+  position: relative; overflow: hidden;
+}
+.btn-enter::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 100%);
+}
+.btn-enter:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(26,111,173,0.35); }
+.btn-enter:active { transform: none; }
+.login-error {
+  color: #e05; font-size: 13px; margin-top: 12px;
+  display: none; padding: 10px 14px;
+  background: rgba(238,0,85,0.07); border-radius: 8px;
+}
+
+/* ==================== HOME SCREEN ==================== */
+#homeScreen { flex-direction: row; }
+
+/* --- Sidebar --- */
+.sidebar {
+  width: 260px; min-height: 100vh;
+  background: rgba(255,255,255,0.62);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-right: 1.5px solid var(--glass-border);
+  display: flex; flex-direction: column;
+  padding: 28px 20px 24px;
+  flex-shrink: 0; position: relative; z-index: 10;
+  box-shadow: 4px 0 20px rgba(26,111,173,0.06);
+  transition: var(--trans);
+}
+.sidebar-logo {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+  background: linear-gradient(135deg, #1a6fad 0%, #00c2ff 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; margin-bottom: 4px;
+}
+.sidebar-sub { font-size: 11px; color: var(--text-light); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 32px; }
+
+.role-section { margin-bottom: 8px; }
+.role-label { font-size: 10px; color: var(--text-light); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; font-weight: 500; }
+
+.role-btn {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 13px 16px; border-radius: var(--radius-sm);
+  border: none; cursor: pointer; margin-bottom: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+  transition: var(--trans); position: relative; overflow: hidden;
+  text-align: left;
+}
+.role-btn.guru-btn { background: var(--blue-btn); color: #fff; }
+.role-btn.murid-btn { background: var(--gray-btn); color: #fff; }
+.role-btn:hover:not(:disabled) { transform: translateX(4px); filter: brightness(1.1); }
+.role-btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none !important; }
+.role-btn.active-role { ring: 2px solid var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.role-icon { font-size: 18px; }
+
+.divider-line { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* --- Feature Buttons --- */
+.feature-section { flex: 1; }
+.feature-label { font-size: 10px; color: var(--text-light); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; font-weight: 500; }
+.feat-btn {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 12px 16px; border-radius: var(--radius-sm);
+  border: none; background: transparent; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; font-size: 13.5px; color: var(--text);
+  transition: var(--trans); margin-bottom: 4px; text-align: left;
+}
+.feat-btn:hover { background: rgba(26,111,173,0.08); color: var(--blue); transform: translateX(3px); }
+.feat-btn.active { background: rgba(26,111,173,0.13); color: var(--blue); font-weight: 600; }
+.feat-btn .feat-icon { font-size: 17px; min-width: 22px; text-align: center; }
+
+.sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.user-pill {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: rgba(26,111,173,0.07);
+}
+.user-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 15px; font-weight: 700; font-family: 'Syne', sans-serif;
+}
+.user-info-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.user-info-role { font-size: 11px; color: var(--text-light); }
+.btn-logout {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px; width: 100%; padding: 10px 14px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: transparent; cursor: pointer; color: var(--text-light);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; transition: var(--trans);
+}
+.btn-logout:hover { background: rgba(220,0,0,0.07); color: #c00; border-color: rgba(200,0,0,0.2); }
+
+/* --- Main Content --- */
+.main-content {
+  flex: 1; overflow-y: auto; padding: 36px 40px;
+  position: relative; z-index: 1;
+}
+.panel { display: none; animation: fadeIn 0.35s ease; }
+.panel.active { display: block; }
+
+.panel-title {
+  font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800;
+  color: var(--text); margin-bottom: 6px;
+}
+.panel-sub { color: var(--text-light); font-size: 14px; margin-bottom: 28px; }
+
+/* ==================== WELCOME PANEL ==================== */
+.welcome-hero {
+  padding: 48px 44px; margin-bottom: 28px;
+  background: linear-gradient(135deg, var(--blue) 0%, #0095d5 60%, #00c2ff 100%);
+  border-radius: var(--radius); position: relative; overflow: hidden;
+  color: #fff;
+}
+.welcome-hero::before {
+  content: ''; position: absolute;
+  width: 300px; height: 300px; border-radius: 50%;
+  background: rgba(255,255,255,0.06); top: -80px; right: -60px;
+}
+.welcome-hero::after {
+  content: ''; position: absolute;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(255,255,255,0.05); bottom: -40px; left: 40%;
+}
+.welcome-hero h2 { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; margin-bottom: 8px; position: relative; z-index: 1; }
+.welcome-hero p { font-size: 14.5px; opacity: 0.88; max-width: 500px; position: relative; z-index: 1; }
+
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  padding: 22px 24px;
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.7);
+  border: 1px solid var(--glass-border);
+  text-align: center;
+}
+.stat-num { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: var(--blue); }
+.stat-lbl { font-size: 12px; color: var(--text-light); margin-top: 4px; }
+
+/* ==================== QUIZ PANEL ==================== */
+.mapel-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px;
+  margin-bottom: 28px;
+}
+.mapel-card {
+  padding: 22px 20px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--trans); position: relative; overflow: hidden;
+  border: 1.5px solid var(--glass-border);
+  background: rgba(255,255,255,0.7);
+}
+.mapel-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(26,111,173,0.15); border-color: var(--blue); }
+.mapel-card.ipa { border-left: 4px solid var(--ipa); }
+.mapel-card.ips { border-left: 4px solid var(--ips); }
+.mapel-icon { font-size: 26px; margin-bottom: 10px; }
+.mapel-name { font-family: 'Syne', sans-serif; font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.mapel-tag {
+  font-size: 10.5px; padding: 3px 9px; border-radius: 20px;
+  font-weight: 600; letter-spacing: 0.5px;
+  display: inline-block;
+}
+.tag-ipa { background: rgba(26,111,173,0.1); color: var(--ipa); }
+.tag-ips { background: rgba(26,173,138,0.1); color: var(--ips); }
+.tag-umum { background: rgba(100,100,100,0.1); color: #555; }
+
+/* === Quiz Active === */
+#quizActive { display: none; }
+.quiz-header {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+}
+.quiz-back {
+  padding: 9px 16px; border-radius: 8px; border: 1.5px solid var(--border);
+  background: transparent; cursor: pointer; font-size: 13.5px;
+  color: var(--text-light); font-family: 'DM Sans', sans-serif;
+  transition: var(--trans);
+}
+.quiz-back:hover { background: rgba(26,111,173,0.07); color: var(--blue); }
+.quiz-meta { flex: 1; }
+.quiz-mapel-name { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+.quiz-progress-bar {
+  height: 5px; background: var(--sky-mid); border-radius: 3px; margin-top: 8px;
+  overflow: hidden;
+}
+.quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--accent)); border-radius: 3px; transition: width 0.4s ease; }
+.quiz-counter { font-size: 13px; color: var(--text-light); }
+
+.question-card {
+  padding: 32px 36px; margin-bottom: 20px;
+  background: rgba(255,255,255,0.8);
+  border: 1.5px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+.question-num { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
+.question-text { font-size: 16px; font-weight: 500; color: var(--text); line-height: 1.6; margin-bottom: 24px; }
+.options-grid { display: flex; flex-direction: column; gap: 10px; }
+.option-btn {
+  padding: 14px 20px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: rgba(255,255,255,0.7);
+  cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px;
+  color: var(--text); text-align: left; transition: var(--trans);
+  display: flex; align-items: center; gap: 12px;
+}
+.option-btn:hover { border-color: var(--blue); background: rgba(26,111,173,0.05); }
+.option-btn.selected { border-color: var(--blue); background: rgba(26,111,173,0.09); color: var(--blue); font-weight: 500; }
+.option-btn.correct { border-color: #0aad70; background: rgba(10,173,112,0.09); color: #0aad70; }
+.option-btn.wrong { border-color: #e05; background: rgba(220,0,50,0.07); color: #e05; }
+.option-letter {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(26,111,173,0.08); color: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-family: 'Syne', sans-serif;
+}
+.option-btn.selected .option-letter { background: var(--blue); color: #fff; }
+
+.quiz-nav {
+  display: flex; justify-content: space-between; align-items: center; margin-top: 16px;
+}
+.btn-nav {
+  padding: 12px 28px; border-radius: var(--radius-sm);
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: var(--trans); border: none;
+}
+.btn-prev { background: rgba(26,111,173,0.09); color: var(--blue); }
+.btn-prev:hover { background: rgba(26,111,173,0.15); }
+.btn-next { background: var(--blue); color: #fff; }
+.btn-next:hover { background: var(--blue-dark); transform: translateX(2px); }
+.btn-submit { background: linear-gradient(135deg, #0aad70, #00c2a8); color: #fff; }
+.btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(10,173,112,0.3); }
+
+/* === Result === */
+.result-card {
+  padding: 44px; text-align: center;
+  background: rgba(255,255,255,0.85);
+  border: 1.5px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+.result-score-circle {
+  width: 130px; height: 130px; border-radius: 50%; margin: 0 auto 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--blue), var(--accent));
+  box-shadow: 0 8px 32px rgba(26,111,173,0.3);
+}
+.result-score-num { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; color: #fff; }
+.result-score-sub { font-size: 11px; color: rgba(255,255,255,0.8); }
+.result-mapel { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+.result-msg { color: var(--text-light); font-size: 14px; margin-bottom: 28px; }
+.result-recommendation {
+  padding: 16px 24px; border-radius: var(--radius-sm); margin-bottom: 24px;
+  font-size: 14px; font-weight: 500;
+}
+.rec-ipa { background: rgba(26,111,173,0.09); color: var(--ipa); border: 1px solid rgba(26,111,173,0.2); }
+.rec-ips { background: rgba(26,173,138,0.09); color: var(--ips); border: 1px solid rgba(26,173,138,0.2); }
+.btn-retry {
+  padding: 12px 28px; border-radius: var(--radius-sm); border: none;
+  background: var(--blue); color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: var(--trans); margin: 0 6px;
+}
+.btn-retry:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(26,111,173,0.3); }
+
+/* ==================== SKOR PANEL ==================== */
+.skor-table { width: 100%; border-collapse: collapse; }
+.skor-table th {
+  padding: 12px 16px; text-align: left;
+  background: rgba(26,111,173,0.07);
+  font-size: 12px; font-weight: 600; color: var(--blue);
+  letter-spacing: 0.8px; text-transform: uppercase;
+}
+.skor-table td { padding: 13px 16px; font-size: 14px; color: var(--text); border-bottom: 1px solid var(--border); }
+.skor-table tr:hover td { background: rgba(26,111,173,0.03); }
+.score-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; font-family: 'Syne', sans-serif;
+}
+.badge-high { background: rgba(10,173,112,0.12); color: #0aad70; }
+.badge-mid { background: rgba(255,170,0,0.12); color: #c87800; }
+.badge-low { background: rgba(220,0,50,0.1); color: #c00; }
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text-light);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 15px; }
+
+/* ==================== TANYA PANEL ==================== */
+.chat-wrapper {
+  display: flex; flex-direction: column; height: calc(100vh - 180px); max-height: 620px;
+}
+.chat-mapel-select { margin-bottom: 16px; }
+.chat-mapel-select select {
+  padding: 11px 16px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: rgba(255,255,255,0.8);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+  outline: none; cursor: pointer; transition: var(--trans); width: 280px;
+}
+.chat-mapel-select select:focus { border-color: var(--blue); }
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 20px;
+  background: rgba(255,255,255,0.5); border-radius: var(--radius);
+  border: 1.5px solid var(--glass-border); margin-bottom: 14px;
+}
+.chat-msg { margin-bottom: 16px; display: flex; gap: 10px; }
+.chat-msg.sent { flex-direction: row-reverse; }
+.msg-avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; font-family: 'Syne', sans-serif;
+}
+.msg-bubble {
+  max-width: 70%; padding: 11px 16px; border-radius: 14px;
+  font-size: 14px; line-height: 1.5;
+}
+.chat-msg.sent .msg-bubble { background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+.chat-msg.received .msg-bubble { background: rgba(255,255,255,0.85); color: var(--text); border-bottom-left-radius: 4px; border: 1px solid var(--border); }
+.chat-msg.sent .msg-avatar { background: linear-gradient(135deg, var(--blue), var(--accent)); color: #fff; }
+.chat-msg.received .msg-avatar { background: linear-gradient(135deg, #f0a030, #f5c842); color: #fff; }
+.msg-time { font-size: 10.5px; opacity: 0.6; margin-top: 4px; }
+
+.chat-input-row { display: flex; gap: 10px; }
+.chat-input {
+  flex: 1; padding: 13px 18px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: rgba(255,255,255,0.85);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); outline: none;
+  transition: var(--trans);
+}
+.chat-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,111,173,0.1); }
+.btn-send {
+  padding: 13px 22px; border-radius: var(--radius-sm); border: none;
+  background: var(--blue); color: #fff;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: var(--trans);
+}
+.btn-send:hover { background: var(--blue-dark); transform: translateY(-1px); }
+
+/* ==================== ISI SOAL PANEL ==================== */
+.isi-soal-form { max-width: 680px; }
+.form-row { margin-bottom: 18px; }
+.form-row label { display: block; font-size: 12px; font-weight: 500; color: var(--text-light); margin-bottom: 7px; letter-spacing: 0.5px; text-transform: uppercase; }
+.form-input {
+  width: 100%; padding: 13px 16px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border); background: rgba(255,255,255,0.8);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); outline: none;
+  transition: var(--trans);
+}
+.form-input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 3px rgba(26,111,173,0.1); }
+textarea.form-input { resize: vertical; min-height: 90px; }
+.options-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.option-input-row { display: flex; align-items: center; gap: 8px; }
+.option-lbl { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--blue); min-width: 20px; }
+.correct-radio-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.correct-radio-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+.btn-add-soal {
+  padding: 13px 28px; border-radius: var(--radius-sm); border: none;
+  background: linear-gradient(135deg, var(--blue), var(--accent));
+  color: #fff; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: var(--trans);
+}
+.btn-add-soal:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(26,111,173,0.3); }
+.soal-list { margin-top: 32px; }
+.soal-item {
+  padding: 16px 20px; margin-bottom: 10px; border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.7); border: 1.5px solid var(--glass-border);
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 12px;
+}
+.soal-item-text { font-size: 14px; color: var(--text); flex: 1; }
+.soal-item-mapel { font-size: 11.5px; color: var(--blue); font-weight: 600; margin-top: 4px; }
+.btn-del-soal {
+  padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(220,0,50,0.2);
+  background: rgba(220,0,50,0.06); color: #c00;
+  cursor: pointer; font-size: 12px; transition: var(--trans);
+}
+.btn-del-soal:hover { background: rgba(220,0,50,0.15); }
+
+/* ==================== JAWAB (GURU) PANEL ==================== */
+.chat-filter-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-pill {
+  padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--border);
+  background: transparent; cursor: pointer; font-size: 13px; color: var(--text-light);
+  font-family: 'DM Sans', sans-serif; transition: var(--trans);
+}
+.filter-pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.filter-pill:hover:not(.active) { border-color: var(--blue); color: var(--blue); }
+.conversation-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.conv-item {
+  padding: 16px 20px; border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.7); border: 1.5px solid var(--glass-border);
+  cursor: pointer; transition: var(--trans);
+}
+.conv-item:hover { border-color: var(--blue); transform: translateX(3px); }
+.conv-item.active { border-color: var(--blue); background: rgba(26,111,173,0.06); }
+.conv-student { font-size: 14px; font-weight: 600; color: var(--text); }
+.conv-preview { font-size: 13px; color: var(--text-light); margin-top: 3px; }
+.conv-tag { font-size: 11px; color: var(--blue); font-weight: 600; }
+
+/* ==================== MOBILE SIDEBAR ==================== */
+.mobile-topbar {
+  display: none; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  background: rgba(255,255,255,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky; top: 0; z-index: 100;
+}
+.mobile-topbar .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--blue), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hamburger { padding: 8px; border: none; background: transparent; cursor: pointer; font-size: 22px; color: var(--blue); }
+
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 98; backdrop-filter: blur(3px); }
+.sidebar-overlay.show { display: block; }
+
+@media (max-width: 768px) {
+  .mobile-topbar { display: flex; }
+  .sidebar {
+    position: fixed; left: -280px; top: 0; bottom: 0; z-index: 99;
+    width: 260px; transition: left 0.32s cubic-bezier(.4,0,.2,1);
+    box-shadow: 4px 0 32px rgba(0,0,0,0.18);
+  }
+  .sidebar.open { left: 0; }
+  #homeScreen { flex-direction: column; }
+  .main-content { padding: 20px 16px; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .mapel-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .question-card { padding: 22px 18px; }
+  .options-form-grid { grid-template-columns: 1fr; }
+}
+
+/* ==================== TOAST ==================== */
+.toast {
+  position: fixed; bottom: 28px; right: 28px; z-index: 999;
+  padding: 14px 24px; border-radius: var(--radius-sm);
+  background: var(--text); color: #fff; font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  transform: translateY(20px); opacity: 0;
+  transition: all 0.3s ease; pointer-events: none;
+}
+.toast.show { transform: none; opacity: 1; }
+.toast.success { background: #0aad70; }
+.toast.error { background: #e05; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(26,111,173,0.25); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(26,111,173,0.45); }
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div class="bg-blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+<div class="grid-overlay"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ======================== LOGIN SCREEN ======================== -->
+<div class="screen active" id="loginScreen">
+  <div class="login-container glass-card">
+    <div class="login-logo">TENPEL</div>
+    <div class="login-tagline">Sistem Pemilihan Peminatan Kelas 11</div>
+    <div class="login-screen-title">🔐 Login Screen</div>
+    <div class="input-group">
+      <label>Username</label>
+      <input class="input-field" id="loginUser" type="text" placeholder="Masukkan username..." autocomplete="off">
+    </div>
+    <div class="input-group">
+      <label>Password</label>
+      <input class="input-field" id="loginPass" type="password" placeholder="Masukkan password...">
+    </div>
+    <button class="btn-enter" onclick="doLogin()">ENTER →</button>
+    <div class="login-error" id="loginError">❌ Username atau password salah. Coba lagi.</div>
+  </div>
+</div>
+
+<!-- ======================== HOME SCREEN ======================== -->
+<div class="screen" id="homeScreen">
+  <!-- Mobile Topbar -->
+  <div class="mobile-topbar">
+    <span class="logo">TENPEL</span>
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  </div>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">TENPEL</div>
+    <div class="sidebar-sub">Peminatan Kelas 11</div>
+
+    <div class="role-section">
+      <div class="role-label">Masuk Sebagai</div>
+      <button class="role-btn guru-btn" id="btnGuru" onclick="switchRole('guru')" disabled>
+        <span class="role-icon">👨‍🏫</span> Guru
+      </button>
+      <button class="role-btn murid-btn" id="btnMurid" onclick="switchRole('murid')" disabled>
+        <span class="role-icon">🎒</span> Siswa
+      </button>
+    </div>
+
+    <div class="divider-line"></div>
+
+    <div class="feature-section">
+      <div class="feature-label">Fitur</div>
+      <!-- Guru Features -->
+      <div id="guruFeats" style="display:none;">
+        <button class="feat-btn" onclick="showPanel('jawab')">
+          <span class="feat-icon">💬</span> Jawab Aja
+        </button>
+        <button class="feat-btn" onclick="showPanel('skorGuru')">
+          <span class="feat-icon">📊</span> Skor Quiz
+        </button>
+        <button class="feat-btn" onclick="showPanel('isiSoal')">
+          <span class="feat-icon">✏️</span> Isi Soal Quiz
+        </button>
+      </div>
+      <!-- Murid Features -->
+      <div id="muridFeats" style="display:none;">
+        <button class="feat-btn" onclick="showPanel('tanya')">
+          <span class="feat-icon">🙋</span> Tanya Aja
+        </button>
+        <button class="feat-btn" onclick="showPanel('quiz')">
+          <span class="feat-icon">📝</span> Quiz
+        </button>
+        <button class="feat-btn" onclick="showPanel('skorMurid')">
+          <span class="feat-icon">🏆</span> Skor Quiz
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-pill">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div>
+          <div class="user-info-name" id="userDisplayName">-</div>
+          <div class="user-info-role" id="userDisplayRole">-</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">🚪 Keluar</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <!-- Welcome -->
+    <div class="panel active" id="panelWelcome">
+      <div class="welcome-hero">
+        <h2 id="welcomeTitle">Selamat Datang di TENPEL 👋</h2>
+        <p>Platform pemilihan peminatan mata pelajaran untuk kelas 11. Temukan minat & bakatmu melalui quiz interaktif.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num">11</div><div class="stat-lbl">Mata Pelajaran</div></div>
+        <div class="stat-card"><div class="stat-num">330</div><div class="stat-lbl">Total Soal Quiz</div></div>
+        <div class="stat-card"><div class="stat-num">2</div><div class="stat-lbl">Jalur Peminatan</div></div>
+      </div>
+    </div>
+
+    <!-- QUIZ Panel (Murid) -->
+    <div class="panel" id="panelQuiz">
+      <div id="quizMapelList">
+        <div class="panel-title">📝 Quiz Peminatan</div>
+        <div class="panel-sub">Pilih mata pelajaran yang ingin kamu uji kemampuannya.</div>
+        <div class="mapel-grid" id="mapelGrid"></div>
+      </div>
+      <div id="quizActive">
+        <div class="quiz-header">
+          <button class="quiz-back" onclick="backToMapel()">← Kembali</button>
+          <div class="quiz-meta">
+            <div class="quiz-mapel-name" id="quizMapelTitle">Kimia</div>
+            <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div></div>
+          </div>
+          <div class="quiz-counter" id="quizCounter">Soal 1/30</div>
+        </div>
+        <div class="question-card" id="questionCard">
+          <div class="question-num" id="questionNum">SOAL 1</div>
+          <div class="question-text" id="questionText">Loading...</div>
+          <div class="options-grid" id="optionsGrid"></div>
+        </div>
+        <div class="quiz-nav">
+          <button class="btn-nav btn-prev" id="btnPrev" onclick="prevQuestion()" style="visibility:hidden">← Sebelumnya</button>
+          <button class="btn-nav btn-next" id="btnNext" onclick="nextQuestion()">Selanjutnya →</button>
+        </div>
+      </div>
+      <div id="quizResult" style="display:none;">
+        <div class="result-card">
+          <div class="result-score-circle"><div class="result-score-num" id="resultScore">0</div><div class="result-score-sub">dari 100</div></div>
+          <div class="result-mapel" id="resultMapel">-</div>
+          <div class="result-msg" id="resultMsg">-</div>
+          <div class="result-recommendation" id="resultRec"></div>
+          <button class="btn-retry" onclick="retryQuiz()">🔄 Ulangi Quiz</button>
+          <button class="btn-retry" style="background:#0aad70;" onclick="backToMapel()">📚 Pilih Mapel Lain</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKOR MURID -->
+    <div class="panel" id="panelSkorMurid">
+      <div class="panel-title">🏆 Skor Quiz Saya</div>
+      <div class="panel-sub">Lihat hasil quiz kamu untuk mempertimbangkan pilihan peminatan.</div>
+      <div class="glass-card" style="overflow:hidden;">
+        <table class="skor-table">
+          <thead><tr><th>Mata Pelajaran</th><th>Skor</th><th>Nilai</th><th>Rekomendasi</th><th>Tanggal</th></tr></thead>
+          <tbody id="skorMuridBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="emptySkorMurid" style="display:none;">
+        <div class="empty-icon">📭</div>
+        <p>Belum ada hasil quiz. Mulai quiz dulu yuk!</p>
+      </div>
+    </div>
+
+    <!-- SKOR GURU -->
+    <div class="panel" id="panelSkorGuru">
+      <div class="panel-title">📊 Skor Quiz Semua Siswa</div>
+      <div class="panel-sub">Pantau perkembangan belajar seluruh siswa.</div>
+      <div class="glass-card" style="overflow:hidden;">
+        <table class="skor-table">
+          <thead><tr><th>Siswa</th><th>Mata Pelajaran</th><th>Skor</th><th>Nilai</th><th>Tanggal</th></tr></thead>
+          <tbody id="skorGuruBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="emptySkorGuru" style="display:none;">
+        <div class="empty-icon">📭</div>
+        <p>Belum ada data skor siswa.</p>
+      </div>
+    </div>
+
+    <!-- TANYA AJA (Murid) -->
+    <div class="panel" id="panelTanya">
+      <div class="panel-title">🙋 Tanya Aja</div>
+      <div class="panel-sub">Konsultasikan pertanyaanmu ke guru mata pelajaran.</div>
+      <div class="chat-mapel-select">
+        <select id="tanyaMapelSelect">
+          <option value="">— Pilih Mata Pelajaran —</option>
+        </select>
+      </div>
+      <div class="chat-wrapper">
+        <div class="chat-messages" id="chatMuridMessages">
+          <div class="chat-msg received">
+            <div class="msg-avatar">👨‍🏫</div>
+            <div><div class="msg-bubble">Halo! Saya siap menjawab pertanyaanmu seputar mata pelajaran peminatan. Pilih mata pelajaran dan tulis pertanyaanmu! 😊</div><div class="msg-time">Sistem</div></div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="tanyaInput" placeholder="Tulis pertanyaanmu di sini..." onkeydown="if(event.key==='Enter')sendTanya()">
+          <button class="btn-send" onclick="sendTanya()">Kirim ✉️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JAWAB AJA (Guru) -->
+    <div class="panel" id="panelJawab">
+      <div class="panel-title">💬 Jawab Aja</div>
+      <div class="panel-sub">Lihat dan jawab pertanyaan dari siswa.</div>
+      <div class="chat-filter-row" id="jawabFilterRow">
+        <button class="filter-pill active" onclick="filterJawab('semua',this)">Semua</button>
+      </div>
+      <div id="jawabConvList"></div>
+      <div class="chat-wrapper" id="jawabChatArea" style="display:none;">
+        <div class="chat-messages" id="chatGuruMessages"></div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="jawabInput" placeholder="Tulis jawaban / balasan..." onkeydown="if(event.key==='Enter')sendJawab()">
+          <button class="btn-send" onclick="sendJawab()">Kirim ✉️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ISI SOAL (Guru) -->
+    <div class="panel" id="panelIsiSoal">
+      <div class="panel-title">✏️ Isi Soal Quiz</div>
+      <div class="panel-sub">Tambahkan soal baru ke bank soal quiz mata pelajaran.</div>
+      <div class="isi-soal-form glass-card" style="padding:28px;">
+        <div class="form-row">
+          <label>Mata Pelajaran</label>
+          <select class="form-input" id="soalMapelSelect"></select>
+        </div>
+        <div class="form-row">
+          <label>Pertanyaan</label>
+          <textarea class="form-input" id="soalPertanyaan" placeholder="Tulis pertanyaan di sini..."></textarea>
+        </div>
+        <div class="form-row">
+          <label>Pilihan Jawaban</label>
+          <div class="options-form-grid">
+            <div class="option-input-row"><span class="option-lbl">A</span><input class="form-input" id="opA" placeholder="Pilihan A"></div>
+            <div class="option-input-row"><span class="option-lbl">B</span><input class="form-input" id="opB" placeholder="Pilihan B"></div>
+            <div class="option-input-row"><span class="option-lbl">C</span><input class="form-input" id="opC" placeholder="Pilihan C"></div>
+            <div class="option-input-row"><span class="option-lbl">D</span><input class="form-input" id="opD" placeholder="Pilihan D"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Jawaban Benar</label>
+          <div class="correct-radio-row">
+            <label><input type="radio" name="correctOp" value="0"> A</label>
+            <label><input type="radio" name="correctOp" value="1"> B</label>
+            <label><input type="radio" name="correctOp" value="2"> C</label>
+            <label><input type="radio" name="correctOp" value="3"> D</label>
+          </div>
+        </div>
+        <button class="btn-add-soal" onclick="addSoal()">+ Tambah Soal</button>
+      </div>
+      <div class="soal-list">
+        <div class="panel-title" style="font-size:18px;margin-bottom:14px;margin-top:24px;">Soal yang Ditambahkan</div>
+        <div id="addedSoalList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===================== DATA =====================
+const USERS = {
+  'guru10.id': { pass: 'gurubelajar', role: 'guru', name: 'Guru', avatar: 'G' },
+  'murid10.id': { pass: 'muridsemangatbelajar', role: 'murid', name: 'Siswa', avatar: 'S' }
+};
+
+const MAPEL = [
+  { id: 'kimia', name: 'Kimia', icon: '⚗️', cat: 'ipa' },
+  { id: 'fisika', name: 'Fisika', icon: '⚡', cat: 'ipa' },
+  { id: 'biologi', name: 'Biologi', icon: '🌿', cat: 'ipa' },
+  { id: 'matematika', name: 'Matematika Tingkat Lanjut', icon: '📐', cat: 'ipa' },
+  { id: 'informatika', name: 'Informatika Tingkat Lanjut', icon: '💻', cat: 'ipa' },
+  { id: 'sosiologi', name: 'Sosiologi', icon: '🤝', cat: 'ips' },
+  { id: 'geografi', name: 'Geografi', icon: '🌍', cat: 'ips' },
+  { id: 'ekonomi', name: 'Ekonomi', icon: '💰', cat: 'ips' },
+  { id: 'pkwu', name: 'PKWU / Prakarya & Kewirausahaan', icon: '🏭', cat: 'umum' },
+  { id: 'jepang', name: 'Bahasa Jepang', icon: '🗾', cat: 'umum' },
+  { id: 'inggris', name: 'Bahasa Inggris Tingkat Lanjut', icon: '🔤', cat: 'umum' },
+];
+
+// 30 questions per subject
+const QUIZ_DB = {};
+
+const Q_TEMPLATES = {
+  kimia: [
+    ["Unsur dengan nomor atom 6 adalah...","Karbon","Nitrogen","Oksigen","Belerang",0],
+    ["Rumus kimia air adalah...","H₂O","CO₂","NaCl","NH₃",0],
+    ["Ikatan yang terbentuk antara Na dan Cl adalah...","Ionik","Kovalen","Hidrogen","Logam",0],
+    ["Reaksi kimia yang membutuhkan energi disebut...","Endoterm","Eksoterm","Oksidasi","Reduksi",0],
+    ["pH larutan basa adalah...","Lebih dari 7","Kurang dari 7","Sama dengan 7","Sama dengan 0",0],
+    ["Konfigurasi elektron untuk C (nomor atom 6) adalah...","2,4","2,8,2","2,2,2","2,6",0],
+    ["Asam klorida memiliki rumus kimia...","HCl","NaOH","H₂SO₄","HNO₃",0],
+    ["Tabel periodik diciptakan oleh...","Mendeleev","Newton","Einstein","Bohr",0],
+    ["Reaksi pembakaran glukosa menghasilkan...","CO₂ dan H₂O","H₂O dan O₂","CO dan H₂","NaCl dan H₂",0],
+    ["Nomor atom Oksigen adalah...","8","6","7","9",0],
+    ["Senyawa organik mengandung unsur...","Karbon","Sulfur","Fosfor","Kalsium",0],
+    ["Larutan yang dapat menghantarkan listrik disebut...","Elektrolit","Non-elektrolit","Basa","Asam",0],
+    ["Massa atom relatif C-12 adalah...","12","6","24","8",0],
+    ["Jenis ikatan pada O₂ adalah...","Kovalen rangkap dua","Ionik","Kovalen tunggal","Hidrogen",0],
+    ["Gas mulia yang paling ringan adalah...","Helium","Neon","Argon","Kripton",0],
+    ["Reaksi A + B → C + D adalah contoh reaksi...","Kimia","Fisika","Biologi","Matematika",0],
+    ["Asam yang terdapat dalam lambung adalah...","HCl","H₂SO₄","HNO₃","H₃PO₄",0],
+    ["Rumus kimia garam dapur adalah...","NaCl","KCl","CaCl₂","MgCl₂",0],
+    ["Reaksi yang melepas energi disebut...","Eksoterm","Endoterm","Katalis","Inhibisi",0],
+    ["Golongan gas mulia dalam tabel periodik adalah...","Golongan VIII A","Golongan I A","Golongan VII A","Golongan II A",0],
+    ["Elektron valensi Na adalah...","1","2","8","11",0],
+    ["Proses penguraian dengan listrik disebut...","Elektrolisis","Destilasi","Filtrasi","Kristalisasi",0],
+    ["Sifat basa dalam kertas lakmus...","Biru","Merah","Kuning","Hijau",0],
+    ["Rumus kimia urea adalah...","CO(NH₂)₂","CO₂","NH₃","NaHCO₃",0],
+    ["Atom terdiri dari partikel...","Proton, neutron, elektron","Proton dan neutron","Elektron dan neutron","Proton dan elektron",0],
+    ["Massa molar H₂O adalah...","18 g/mol","20 g/mol","16 g/mol","22 g/mol",0],
+    ["Reaksi antara asam dan basa menghasilkan...","Garam dan air","Gas dan air","Asam dan basa baru","Energi saja",0],
+    ["Alkana memiliki rumus umum...","CₙH₂ₙ₊₂","CₙH₂ₙ","CₙHₙ","CₙH₂ₙ₋₂",0],
+    ["Unsur yang memiliki 2 elektron valensi termasuk golongan...","IIA","IA","IIB","IVA",0],
+    ["Belerang memiliki simbol unsur...","S","Su","Be","Sl",0],
+  ],
+  fisika: [
+    ["Hukum Newton I berbunyi...","Benda diam akan tetap diam jika tidak ada gaya","Gaya = massa × percepatan","Setiap aksi ada reaksi","Energi tidak dapat diciptakan",0],
+    ["Satuan gaya dalam SI adalah...","Newton","Joule","Watt","Pascal",0],
+    ["Rumus energi kinetik adalah...","½mv²","mv","mgh","mv²",0],
+    ["Kecepatan cahaya di vakum adalah...","3×10⁸ m/s","3×10⁶ m/s","3×10⁴ m/s","3×10¹⁰ m/s",0],
+    ["Hukum kekekalan energi menyatakan...","Energi tidak dapat diciptakan/dimusnahkan","Energi selalu bertambah","Energi dapat diciptakan","Energi selalu berkurang",0],
+    ["Gelombang yang dapat merambat di vakum adalah...","Elektromagnetik","Mekanik","Transversal","Longitudinal",0],
+    ["Rumus tekanan adalah...","F/A","F×A","A/F","m×a",0],
+    ["Satuan daya adalah...","Watt","Joule","Newton","Ampere",0],
+    ["Percepatan gravitasi bumi sekitar...","9,8 m/s²","10 m/s²","9 m/s²","8 m/s²",0],
+    ["Bunyi tidak dapat merambat di...","Vakum","Air","Udara","Baja",0],
+    ["Rumus frekuensi gelombang adalah...","f = 1/T","f = T","f = v/λ","f = λ/v",3],
+    ["Prinsip kerja termometer menggunakan sifat...","Pemuaian","Konduksi","Konveksi","Radiasi",0],
+    ["Tegangan listrik diukur dengan...","Voltmeter","Ammeter","Ohmmeter","Galvanometer",0],
+    ["Kuat arus listrik diukur dengan...","Ampere","Volt","Ohm","Watt",0],
+    ["Jenis cermin yang digunakan pada kaca spion adalah...","Cembung","Cekung","Datar","Konvergen",0],
+    ["Rumus usaha adalah...","W = F × s","W = m × v","W = P × t","W = F/s",0],
+    ["Suhu 0°C sama dengan...","273 K","373 K","100 K","0 K",0],
+    ["Lensa cekung bersifat...","Divergen","Konvergen","Netral","Reflektif",0],
+    ["Muatan listrik diukur dalam satuan...","Coulomb","Volt","Ampere","Farad",0],
+    ["Frekuensi audio yang dapat didengar manusia...","20 Hz – 20.000 Hz","2 Hz – 2.000 Hz","200 Hz – 200.000 Hz","2.000 Hz – 20.000 Hz",0],
+    ["Rumus momentum adalah...","p = m × v","p = F × t","p = m × a","p = E/v",0],
+    ["Hukum Ohm menyatakan hubungan antara...","V, I, dan R","V, P, dan W","I, P, dan t","R, P, dan t",0],
+    ["Magnet selalu mempunyai dua kutub yaitu...","Utara dan selatan","Positif dan negatif","Kiri dan kanan","Atas dan bawah",0],
+    ["Massa benda tidak berubah terhadap...","Gravitasi","Percepatan","Volume","Suhu",0],
+    ["Satelit tetap mengorbit bumi karena adanya...","Gravitasi","Gaya sentrifugal","Gaya listrik","Gaya magnet",0],
+    ["Cahaya merupakan gelombang...","Elektromagnetik","Mekanik","Longitudinal","Transversal mekanik",0],
+    ["Rumus kalor adalah...","Q = mc∆T","Q = mv","Q = ma","Q = m/c",0],
+    ["Osilasi per detik disebut...","Frekuensi","Periode","Amplitudo","Fase",0],
+    ["Efisiensi mesin Carnot bergantung pada...","Suhu reservoir panas dan dingin","Tekanan gas","Volume gas","Massa gas",0],
+    ["Inti atom terdiri dari...","Proton dan neutron","Elektron dan proton","Elektron saja","Neutron saja",0],
+  ],
+  biologi: [
+    ["Unit dasar kehidupan adalah...","Sel","Jaringan","Organ","Organisme",0],
+    ["DNA tersimpan di dalam...","Nukleus","Mitokondria","Ribosom","Vakuola",0],
+    ["Fotosintesis terjadi di...","Kloroplas","Mitokondria","Nukleus","Ribosom",0],
+    ["Proses pembelahan sel secara mitosis menghasilkan...","2 sel anak identik","4 sel anak","2 sel berbeda","1 sel baru",0],
+    ["Golongan darah sistem ABO dikendalikan oleh...","Gen I","Kromosom X","Gen autosom","Gen mitokondria",0],
+    ["Enzim adalah...","Biokatalis","Hormon","Vitamin","Lipid",0],
+    ["Respirasi aerob menghasilkan...","CO₂, H₂O, dan ATP","O₂ dan ATP","CO₂ saja","H₂O saja",0],
+    ["Sistem saraf pusat manusia terdiri dari...","Otak dan sumsum tulang belakang","Jantung dan otak","Saraf tepi saja","Tulang belakang saja",0],
+    ["Organel sel yang berfungsi sebagai 'pabrik energi' adalah...","Mitokondria","Kloroplas","Ribosom","Vakuola",0],
+    ["Proses evolusi menurut Darwin didasarkan pada...","Seleksi alam","Mutasi buatan","Domestikasi","Kawin campur",0],
+    ["Ekosistem terdiri dari komponen...","Biotik dan abiotik","Flora dan fauna","Produsen dan konsumen","Air dan tanah",0],
+    ["Klasifikasi makhluk hidup tertinggi adalah...","Kingdom","Filum","Kelas","Ordo",0],
+    ["Organel yang berperan dalam sintesis protein adalah...","Ribosom","Vakuola","Lisosom","Badan Golgi",0],
+    ["Proses pencernaan karbohidrat dimulai di...","Mulut","Lambung","Usus halus","Kerongkongan",0],
+    ["Hormon pertumbuhan dihasilkan oleh...","Hipofisis","Tiroid","Pankreas","Adrenal",0],
+    ["Virus bereproduksi dengan cara...","Menggunakan sel inang","Pembelahan biner","Spora","Konjugasi",0],
+    ["Jaringan yang berfungsi mengangkut air pada tumbuhan adalah...","Xilem","Floem","Parenkim","Kolenkim",0],
+    ["Proses pembelahan sel yang menghasilkan sel gamet disebut...","Meiosis","Mitosis","Amitosis","Sitokinesis",0],
+    ["Klorofil berfungsi untuk...","Menyerap cahaya","Menyimpan air","Mengangkut nutrisi","Membentuk akar",0],
+    ["Bakteri yang menguntungkan dalam pembuatan yogurt adalah...","Lactobacillus","Streptococcus","Salmonella","E. coli",0],
+    ["Kromosom manusia berjumlah...","46 (23 pasang)","44 (22 pasang)","48 (24 pasang)","42 (21 pasang)",0],
+    ["Darah merah mengandung protein...","Hemoglobin","Fibrinogen","Albumin","Globulin",0],
+    ["Jaringan epitel berfungsi sebagai...","Pelindung permukaan tubuh","Pengantar impuls saraf","Penyimpan lemak","Pembentuk tulang",0],
+    ["Hukum Mendel I dikenal sebagai hukum...","Segregasi","Dominansi","Asortasi bebas","Pleiotropi",0],
+    ["Organisme yang dapat membuat makanannya sendiri disebut...","Autotrof","Heterotrof","Dekomposer","Parasit",0],
+    ["Transpirasi pada tumbuhan terjadi melalui...","Stomata","Lentisel","Epidermis","Kutikula",0],
+    ["Sistem peredaran darah ganda terjadi pada...","Mamalia","Ikan","Katak","Cacing",0],
+    ["Sel tumbuhan memiliki organel tambahan berupa...","Dinding sel dan kloroplas","Lisosom","Sentriol","Flagela",0],
+    ["Reaksi terang fotosintesis terjadi di...","Membran tilakoid","Stroma","Matriks","Sitoplasma",0],
+    ["Proses perubahan frekuensi alel dalam populasi kecil disebut...","Genetic drift","Seleksi alam","Mutasi","Migrasi",0],
+  ],
+  matematika: [
+    ["Turunan dari f(x) = x³ adalah...","3x²","x²","3x","x³",0],
+    ["Integral dari f(x) = 2x adalah...","x² + C","2x² + C","x + C","2 + C",0],
+    ["Nilai dari sin 30° adalah...","0,5","1","0,707","0,866",0],
+    ["Persamaan kuadrat ax² + bx + c = 0 memiliki solusi nyata jika...","b² - 4ac ≥ 0","b² - 4ac < 0","b² + 4ac = 0","b = 4ac",0],
+    ["Logaritma natural dari e adalah...","1","e","0","∞",0],
+    ["Matriks identitas 2×2 adalah...","[[1,0],[0,1]]","[[0,1],[1,0]]","[[1,1],[0,0]]","[[0,0],[1,1]]",0],
+    ["Limit x→0 dari sin(x)/x adalah...","1","0","∞","Tidak ada",0],
+    ["Turunan dari f(x) = eˣ adalah...","eˣ","xeˣ","e","eˣ⁻¹",0],
+    ["Bilangan kompleks i² sama dengan...","−1","1","i","0",0],
+    ["Suku ke-n barisan aritmatika: a, (a+d), ... adalah...","a+(n-1)d","a×(n-1)d","a+(n)d","a−(n-1)d",0],
+    ["Nilai dari cos 0° adalah...","1","0","0,5","−1",0],
+    ["Rumus luas lingkaran adalah...","πr²","2πr","πd","r²",0],
+    ["Determinan matriks 2×2 [[a,b],[c,d]] adalah...","ad − bc","ab − cd","ac − bd","ad + bc",0],
+    ["Nilai dari 2³ adalah...","8","6","9","4",0],
+    ["Jumlah sudut dalam segitiga adalah...","180°","360°","90°","270°",0],
+    ["Teorema Pythagoras: a² + b² = ...","c²","ab","2c","a+b",0],
+    ["Barisan geometri dengan rasio r, suku ke-n adalah...","ar^(n-1)","ar^n","a(n-1)r","a+r^n",0],
+    ["Turunan dari f(x) = sin(x) adalah...","cos(x)","−sin(x)","tan(x)","−cos(x)",0],
+    ["Solusi dari sistem persamaan linear dapat dicari dengan...","Eliminasi","Derivasi","Integrasi","Diferensiasi",0],
+    ["Pernyataan 'jika p maka q' dalam logika dilambangkan...","p → q","p ∧ q","p ∨ q","¬p",0],
+    ["Nilai faktorial 5! adalah...","120","60","24","720",0],
+    ["Permutasi P(n,r) = ...","n!/(n−r)!","n!/r!","n!/(r!(n−r)!)","r!/(n−r)!",0],
+    ["Nilai dari log₁₀(100) adalah...","2","10","100","1",0],
+    ["Rumus volume bola adalah...","(4/3)πr³","πr³","4πr²","(4/3)πr²",0],
+    ["Integral tak tentu dari cos(x) adalah...","sin(x) + C","−sin(x) + C","cos(x) + C","−cos(x) + C",0],
+    ["Nilai dari tan 45° adalah...","1","0","√2","1/√2",0],
+    ["Rumus kombinasi C(n,r) = ...","n!/(r!(n−r)!)","n!/(n−r)!","n!/r!","r!(n−r)!/n!",0],
+    ["Jumlah deret geometri tak hingga dengan |r|<1 adalah...","a/(1−r)","a×r","ar/(1−r)","a(1−rⁿ)/(1−r)",0],
+    ["Nilai dari ∫₀¹ x dx adalah...","0,5","1","0","2",0],
+    ["Persamaan garis melalui (0,0) dengan gradien m adalah...","y = mx","y = m + x","y = mx + 1","y = x/m",0],
+  ],
+  informatika: [
+    ["Algoritma adalah...","Langkah-langkah logis untuk memecahkan masalah","Bahasa pemrograman","Sistem operasi","Perangkat keras",0],
+    ["Struktur data yang menggunakan prinsip LIFO adalah...","Stack","Queue","Array","Linked List",0],
+    ["Kompleksitas waktu O(1) berarti...","Waktu konstan","Waktu linear","Waktu kuadrat","Waktu logaritmik",0],
+    ["Binary search bekerja pada array yang...","Terurut","Acak","Terisi penuh","Kosong",0],
+    ["Notasi Big O untuk bubble sort rata-rata adalah...","O(n²)","O(n)","O(log n)","O(n log n)",0],
+    ["Struktur data FIFO diimplementasikan dengan...","Queue","Stack","Tree","Graph",0],
+    ["IP Address versi 4 memiliki format...","32-bit","64-bit","16-bit","128-bit",0],
+    ["Protokol yang digunakan untuk transfer halaman web adalah...","HTTP","FTP","SMTP","SSH",0],
+    ["Rekursi adalah...","Fungsi yang memanggil dirinya sendiri","Fungsi yang memanggil fungsi lain","Struktur data pohon","Algoritma pencarian",0],
+    ["Basis bilangan heksadesimal menggunakan...","16 simbol","10 simbol","8 simbol","2 simbol",0],
+    ["Bahasa pemrograman yang digunakan untuk web front-end adalah...","HTML/CSS/JS","Python","Java","C++",0],
+    ["Database relasional menggunakan bahasa...","SQL","HTML","JSON","XML",0],
+    ["Konsep OOP yang menyembunyikan detail implementasi disebut...","Enkapsulasi","Polimorfisme","Inheritance","Abstraksi",0],
+    ["Git adalah alat untuk...","Version control","Debugging","Kompilasi","Testing",0],
+    ["RAM singkatan dari...","Random Access Memory","Read-Only Access Memory","Read Access Module","Random Algorithm Memory",0],
+    ["Compiler berbeda dari interpreter karena...","Menerjemahkan seluruh kode sekaligus","Menerjemahkan baris per baris","Tidak dapat digunakan untuk program besar","Lebih lambat",0],
+    ["Dalam jaringan, OSI Layer ke-7 adalah...","Application","Transport","Network","Physical",0],
+    ["Enkripsi asimetris menggunakan...","Kunci publik dan privat","Satu kunci","Kunci simetris","Hash saja",0],
+    ["Machine Learning adalah cabang dari...","Artificial Intelligence","Database","Network","Operating System",0],
+    ["Array indeks dimulai dari...","0","1","−1","2",0],
+    ["Paradigma pemrograman functional menekankan...","Fungsi murni dan immutability","OOP dan class","Prosedur dan subrutin","Event-driven",0],
+    ["Cloud computing menawarkan layanan...","IaaS, PaaS, SaaS","LAN, WAN, MAN","RAM, ROM, SSD","HTTP, FTP, SMTP",0],
+    ["Tree yang setiap node-nya memiliki maksimal 2 anak disebut...","Binary tree","AVL tree","B-tree","Heap",0],
+    ["Fungsi hash digunakan untuk...","Mengubah data ke nilai tetap","Mengenkripsi data","Menyimpan data","Mencari data",0],
+    ["Boolean hanya memiliki dua nilai yaitu...","True dan False","0 dan 1","Ya dan Tidak","On dan Off",0],
+    ["Microservices adalah arsitektur dimana...","Aplikasi dipecah menjadi layanan kecil","Satu server besar","Database monolitik","Satu bahasa pemrograman",0],
+    ["Responsive web design bertujuan...","Tampil baik di berbagai perangkat","Lebih cepat loading","Keamanan lebih baik","SEO lebih baik",0],
+    ["API singkatan dari...","Application Programming Interface","Applied Programming Integration","Automated Program Interface","Application Protocol Integration",0],
+    ["Dalam CSS, selector '#header' menarget...","Element dengan id='header'","Semua tag header","Tag h1-h6","Element dengan class='header'",0],
+    ["Prinsip DRY dalam pemrograman berarti...","Don't Repeat Yourself","Do Repeat Yourself","Design Redundant Yaml","Data Reference Yield",0],
+  ],
+  sosiologi: [
+    ["Sosiologi adalah ilmu yang mempelajari...","Masyarakat dan interaksi sosial","Jiwa manusia","Bumi dan lingkungan","Ekonomi negara",0],
+    ["Tokoh pendiri sosiologi modern adalah...","Auguste Comte","Karl Marx","Emile Durkheim","Max Weber",0],
+    ["Proses penyesuaian diri individu terhadap kelompok disebut...","Sosialisasi","Asimilasi","Akulturasi","Integrasi",0],
+    ["Lembaga sosial yang pertama kali dikenal individu adalah...","Keluarga","Sekolah","Agama","Pemerintahan",0],
+    ["Stratifikasi sosial berdasarkan kekayaan disebut...","Kelas sosial","Kasta","Status","Peran",0],
+    ["Konflik sosial menurut Dahrendorf terjadi akibat...","Perbedaan kekuasaan","Perbedaan budaya","Perbedaan agama","Perbedaan ras",0],
+    ["Norma yang dianggap paling penting dalam masyarakat adalah...","Hukum","Kebiasaan","Adat istiadat","Folkways",0],
+    ["Interaksi sosial yang bersifat kerja sama disebut...","Kooperasi","Kompetisi","Konflik","Akomodasi",0],
+    ["Mobilitas sosial vertikal ke atas disebut...","Social climbing","Social sinking","Horizontal mobility","Lateral mobility",0],
+    ["Proses perubahan sosial yang terjadi secara cepat disebut...","Revolusi","Evolusi","Reformasi","Transformasi",0],
+    ["Kelompok sosial yang memiliki aturan formal disebut...","Asosiasi","Gemeinschaft","Gesellschaft","Komunitas",0],
+    ["Pengendalian sosial yang bersifat memaksa adalah...","Hukum formal","Gosip","Ostrasisme","Etiket",0],
+    ["Emile Durkheim mengklasifikasikan bunuh diri menjadi...","Egoistik, altruistik, anomik","Vertikal, horizontal, diagonal","Individual, kolektif, massal","Langsung, tidak langsung, terencana",0],
+    ["Identitas sosial seseorang dibentuk oleh...","Interaksi dengan lingkungan sosial","Genetik semata","Pendidikan formal saja","Agama saja",0],
+    ["Fenomena sosial yang dikaji sosiologi bersifat...","Empiris dan sistematis","Abstrak dan spekulatif","Individual dan subjektif","Ahistoris",0],
+    ["Perubahan sosial yang tidak direncanakan disebut...","Perubahan tidak terencana","Perubahan terencana","Evolusi","Reformasi",0],
+    ["Sistem kasta paling dikenal di negara...","India","Indonesia","Jepang","China",0],
+    ["Peran sosial adalah...","Perilaku yang diharapkan dari status tertentu","Jabatan seseorang","Harta kekayaan","Latar belakang keluarga",0],
+    ["Sosialisasi primer terjadi di lingkungan...","Keluarga","Sekolah","Tempat kerja","Masyarakat",0],
+    ["Nilai sosial berfungsi sebagai...","Pedoman tingkah laku masyarakat","Aturan hukum","Adat istiadat","Hak individu",0],
+    ["Teori konflik sosial dikembangkan oleh...","Karl Marx","Auguste Comte","Talcott Parsons","Robert Merton",0],
+    ["Penyimpangan sosial primer adalah...","Penyimpangan yang belum disadari","Penyimpangan yang sudah jadi gaya hidup","Penyimpangan oleh kelompok","Penyimpangan budaya",0],
+    ["Konsep anomie diperkenalkan oleh...","Emile Durkheim","Max Weber","Auguste Comte","Herbert Spencer",0],
+    ["Media sosial termasuk dalam agen sosialisasi...","Sekunder","Primer","Tersier","Formal",0],
+    ["Pranata sosial yang mengatur pemenuhan kebutuhan biologis adalah...","Keluarga","Agama","Ekonomi","Pendidikan",0],
+    ["Segregasi adalah...","Pemisahan kelompok berdasarkan perbedaan tertentu","Integrasi paksa","Asimilasi budaya","Akulturasi paksa",0],
+    ["Paradigma fungsionalisme struktural dipelopori oleh...","Talcott Parsons","Karl Marx","Auguste Comte","Emile Durkheim",0],
+    ["Proses pembentukan identitas nasional disebut...","Integrasi nasional","Disintegrasi","Fragmentasi","Konsolidasi",0],
+    ["Kelompok dalam (in-group) dan luar (out-group) diperkenalkan oleh...","William Graham Sumner","Max Weber","C. Wright Mills","Pierre Bourdieu",0],
+    ["Budaya populer adalah...","Budaya yang dikonsumsi massa modern","Budaya leluhur","Budaya elite","Budaya primitif",0],
+  ],
+  geografi: [
+    ["Ilmu yang mempelajari permukaan bumi dan fenomenanya adalah...","Geografi","Geologi","Kartografi","Meteorologi",0],
+    ["Skala peta 1:50.000 berarti...","1 cm di peta = 500 m di lapangan","1 cm di peta = 50 m di lapangan","1 cm di peta = 5 km di lapangan","1 cm di peta = 50 km di lapangan",0],
+    ["Atmosfer lapisan terluar yang bersuhu sangat tinggi adalah...","Eksosfer","Termosfer","Mesosfer","Stratosfer",0],
+    ["Indonesia terletak di antara dua samudra yaitu...","Hindia dan Pasifik","Atlantik dan Pasifik","Arktik dan Hindia","Atlantik dan Hindia",0],
+    ["Proses pelapukan batuan oleh agen kimia disebut...","Pelapukan kimiawi","Pelapukan mekanis","Pelapukan biologis","Erosi",0],
+    ["Angin yang berhembus dari darat ke laut pada malam hari disebut...","Angin darat","Angin laut","Angin gunung","Angin lembah",0],
+    ["Garis khayal yang menghubungkan titik dengan tekanan udara sama disebut...","Isobar","Isohyet","Isotherm","Isohips",0],
+    ["Gempa bumi yang disebabkan oleh pergerakan lempeng tektonik disebut...","Tektonik","Vulkanik","Runtuhan","Artifisial",0],
+    ["Pola persebaran pemukiman yang mengikuti aliran sungai disebut...","Linear","Radial","Terpusat","Tersebar",0],
+    ["Fenomena alam El Niño menyebabkan...","Kekeringan di Indonesia","Banjir besar di Indonesia","Salju di khatulistiwa","Suhu dingin ekstrem",0],
+    ["Lapisan ozon terdapat di...","Stratosfer","Troposfer","Mesosfer","Termosfer",0],
+    ["Batuan yang terbentuk dari pembekuan magma disebut...","Batuan beku","Batuan sedimen","Batuan metamorf","Batuan fosil",0],
+    ["Teori lempeng tektonik pertama kali dikemukakan oleh...","Alfred Wegener","Charles Darwin","Isaac Newton","Albert Einstein",0],
+    ["Garis yang menghubungkan tempat dengan suhu sama disebut...","Isotherm","Isobar","Isohyet","Isohips",0],
+    ["Indonesia memiliki iklim...","Tropis","Subtropis","Sedang","Dingin",0],
+    ["Kepadatan penduduk dihitung dengan...","Jumlah penduduk / luas wilayah","Jumlah penduduk × luas wilayah","Luas wilayah / jumlah penduduk","Jumlah penduduk / waktu",0],
+    ["Sistem informasi geografi (SIG) digunakan untuk...","Menganalisis data spasial","Memperkirakan cuaca","Menghitung kepadatan","Memetakan evolusi",0],
+    ["Tsunami disebabkan oleh...","Gempa di dasar laut","Angin kencang","Hujan deras","Erupsi gunung berapi di darat",0],
+    ["Migrasi penduduk dari desa ke kota disebut...","Urbanisasi","Ruralisasi","Transmigrasi","Imigrasi",0],
+    ["Flora dan fauna yang hanya ditemukan di satu wilayah disebut...","Endemik","Eksotik","Kosmopolit","Parasit",0],
+    ["Sungai Amazon terdapat di benua...","Amerika Selatan","Afrika","Asia","Australia",0],
+    ["Gunung tertinggi di dunia adalah...","Everest","K2","Kilimanjaro","McKinley",0],
+    ["Lapisan bumi paling luar disebut...","Kerak bumi","Mantel","Inti luar","Inti dalam",0],
+    ["Proses pengendapan material oleh air disebut...","Sedimentasi","Erosi","Pelapukan","Longsor",0],
+    ["Laut yang terletak di antara Asia dan Australia adalah...","Laut Banda","Laut Merah","Laut Karibia","Laut Tengah",0],
+    ["Sistem pertanian yang berpindah-pindah disebut...","Ladang berpindah","Sawah irigasi","Pertanian intensif","Perkebunan",0],
+    ["Penduduk usia produktif adalah...","15–64 tahun","0–14 tahun","65 tahun ke atas","20–60 tahun",0],
+    ["Garis meridian 0° melewati kota...","Greenwich, London","Paris","Madrid","Berlin",0],
+    ["Tipe iklim Koppen untuk daerah tropis basah adalah...","Af","Aw","Bs","Cf",0],
+    ["Gunung berapi yang aktif disebut memiliki siklus...","Erupsi","Sedimentasi","Erosi","Pelapukan",0],
+  ],
+  ekonomi: [
+    ["Ilmu ekonomi mempelajari...","Pilihan manusia dalam kondisi kelangkaan","Uang dan perbankan","Perdagangan internasional","Kebijakan pemerintah",0],
+    ["Hukum permintaan menyatakan...","Harga naik, permintaan turun","Harga naik, permintaan naik","Harga tetap, permintaan naik","Pendapatan naik, harga turun",0],
+    ["Titik keseimbangan pasar terjadi saat...","Penawaran = permintaan","Penawaran > permintaan","Penawaran < permintaan","Harga = 0",0],
+    ["GDP singkatan dari...","Gross Domestic Product","General Demand Policy","Global Development Plan","Government Domestic Policy",0],
+    ["Inflasi adalah...","Kenaikan harga secara umum dan terus-menerus","Penurunan harga barang","Peningkatan daya beli","Penurunan suku bunga",0],
+    ["Bank sentral Indonesia adalah...","Bank Indonesia","Bank Mandiri","Bank BRI","Bank BNI",0],
+    ["Fungsi utama uang adalah...","Alat tukar","Alat produksi","Alat distribusi","Alat konsumsi",0],
+    ["Kurva permintaan berlereng...","Negatif (turun dari kiri ke kanan)","Positif (naik dari kiri ke kanan)","Horizontal","Vertikal",0],
+    ["Pasar monopoli ditandai dengan...","Satu penjual, banyak pembeli","Banyak penjual, banyak pembeli","Sedikit penjual, banyak pembeli","Satu pembeli, banyak penjual",0],
+    ["Biaya peluang (opportunity cost) adalah...","Nilai alternatif terbaik yang dikorbankan","Biaya produksi total","Harga jual barang","Biaya tetap",0],
+    ["APBN singkatan dari...","Anggaran Pendapatan dan Belanja Negara","Anggaran Pembangunan Belanja Negara","Alokasi Pendapatan Belanja Nasional","Anggaran Pajak dan Belanja Negara",0],
+    ["Pajak Pertambahan Nilai (PPN) di Indonesia saat ini adalah...","11%","10%","12%","15%",0],
+    ["Ekspor lebih besar dari impor disebut...","Neraca perdagangan surplus","Defisit perdagangan","Keseimbangan perdagangan","Neraca pembayaran",0],
+    ["Kebijakan fiskal dilakukan melalui...","Anggaran pendapatan dan belanja","Suku bunga","Jumlah uang beredar","Nilai tukar mata uang",0],
+    ["Fungsi produksi menunjukkan hubungan antara...","Input dan output","Harga dan jumlah","Permintaan dan penawaran","Biaya dan pendapatan",0],
+    ["Obligasi adalah...","Surat hutang jangka panjang","Bukti kepemilikan perusahaan","Mata uang asing","Tabungan bank",0],
+    ["Suku bunga naik menyebabkan investasi...","Menurun","Meningkat","Tidak berubah","Tidak terdampak",0],
+    ["Sistem ekonomi campuran menggabungkan...","Ekonomi pasar dan terencana","Kapitalisme dan sosialisme","Demokrasi dan otokrasi","Perdagangan bebas dan proteksi",0],
+    ["Nilai tukar rupiah terhadap dolar ditentukan oleh...","Mekanisme pasar","Pemerintah saja","Bank dunia","Cadangan emas",0],
+    ["Deflasi adalah...","Penurunan harga umum","Kenaikan harga umum","Inflasi tinggi","Inflasi rendah",0],
+    ["Koperasi berdasarkan asas...","Kekeluargaan","Individualisme","Kapitalisme","Liberalisme",0],
+    ["Saham memberikan hak kepada pemiliknya untuk...","Mendapat dividen dan hak suara","Mendapat bunga tetap","Mendapat jaminan pemerintah","Mendapat pengembalian modal",0],
+    ["Teori keunggulan komparatif dicetuskan oleh...","David Ricardo","Adam Smith","John Maynard Keynes","Milton Friedman",0],
+    ["Rantai pasok (supply chain) mencakup proses dari...","Produksi hingga konsumen akhir","Impor hingga ekspor","Investasi hingga keuntungan","Kredit hingga pembayaran",0],
+    ["Lembaga yang mengawasi perbankan Indonesia adalah...","OJK","BI","BAPEPAM","Kemenkeu",0],
+    ["PDB per kapita adalah...","PDB dibagi jumlah penduduk","PDB dikali populasi","PDB dikurangi inflasi","PDB plus ekspor",0],
+    ["Biaya tetap (fixed cost) adalah...","Biaya yang tidak berubah dengan output","Biaya yang berubah dengan output","Biaya variabel per unit","Total biaya produksi",0],
+    ["Proteksionisme bertujuan untuk...","Melindungi industri dalam negeri","Mendorong perdagangan bebas","Menurunkan pajak","Meningkatkan impor",0],
+    ["Indeks Harga Konsumen (IHK) digunakan untuk mengukur...","Inflasi","PDB","Pengangguran","Nilai tukar",0],
+    ["Pasar oligopoli memiliki...","Sedikit penjual dan banyak pembeli","Satu penjual","Banyak penjual","Satu pembeli",0],
+  ],
+  pkwu: [
+    ["Kewirausahaan berasal dari kata wirausaha yang berarti...","Orang yang berani mengambil risiko usaha","Pegawai negeri","Investor asing","Konsumen setia",0],
+    ["Karakteristik utama seorang entrepreneur adalah...","Inovatif dan berani mengambil risiko","Takut gagal","Menghindari kompetisi","Mengandalkan modal besar",0],
+    ["Analisis SWOT terdiri dari...","Strengths, Weaknesses, Opportunities, Threats","Sales, Wants, Operations, Tools","Systems, Work, Output, Target","Strategy, Work, Operations, Timing",0],
+    ["Rencana bisnis (business plan) berfungsi untuk...","Panduan operasional dan menarik investor","Mencatat pengeluaran saja","Membuat produk","Melatih karyawan",0],
+    ["Produk yang berhasil harus memenuhi...","Kebutuhan dan keinginan konsumen","Selera produsen","Permintaan pemerintah","Tren internasional",0],
+    ["Branding adalah...","Proses membangun identitas merek","Proses produksi barang","Proses distribusi","Proses pembukuan",0],
+    ["Modal awal usaha dapat diperoleh dari...","Tabungan pribadi, pinjaman, investor","Hanya pinjaman bank","Hanya investor asing","Hanya subsidi pemerintah",0],
+    ["Prakarya dalam kurikulum bertujuan...","Mengembangkan kreativitas dan keterampilan","Mengurangi pelajaran akademis","Mengganti pelajaran utama","Menambah beban belajar",0],
+    ["Strategi penetapan harga berdasarkan biaya disebut...","Cost-based pricing","Value-based pricing","Competition-based pricing","Penetration pricing",0],
+    ["MVP singkatan dari...","Minimum Viable Product","Maximum Value Product","Most Valuable Person","Minimum Valid Process",0],
+    ["Keuntungan wirausaha dibandingkan karyawan adalah...","Kebebasan dan potensi penghasilan tak terbatas","Gaji tetap","Jam kerja pasti","Jaminan sosial pemerintah",0],
+    ["Teknik produksi yang ramah lingkungan disebut...","Green production","Mass production","Lean production","Agile production",0],
+    ["Pemasaran digital mencakup...","Media sosial, email, SEO, iklan online","Brosur dan spanduk","Iklan TV saja","Penjualan langsung",0],
+    ["Segmentasi pasar bertujuan untuk...","Membagi konsumen berdasarkan karakteristik","Mengurangi harga produk","Meningkatkan produksi","Mengurangi biaya",0],
+    ["Kerajinan tangan berbasis limbah termasuk konsep...","Upcycling","Downcycling","Recycling","Zero waste",0],
+    ["Laporan keuangan sederhana usaha terdiri dari...","Neraca, laba rugi, arus kas","Hanya neraca","Hanya laba rugi","Hanya arus kas",0],
+    ["Inovasi produk berarti...","Menciptakan produk baru atau memperbaiki yang ada","Meniru produk lain","Menurunkan kualitas","Menghentikan produksi",0],
+    ["Target market adalah...","Kelompok konsumen yang dituju","Seluruh penduduk","Hanya remaja","Hanya orang dewasa",0],
+    ["Keunggulan kompetitif usaha adalah...","Kelebihan dibanding pesaing","Produk paling murah","Promosi paling banyak","Modal paling besar",0],
+    ["Pitch deck digunakan untuk...","Mempresentasikan bisnis ke investor","Melatih karyawan","Membuat produk","Mengelola keuangan",0],
+    ["Hak paten melindungi...","Inovasi dan invensi baru","Merek dagang","Karya seni","Nama perusahaan",0],
+    ["Rantai nilai (value chain) dicetuskan oleh...","Michael Porter","Peter Drucker","Philip Kotler","Steve Jobs",0],
+    ["Prototype adalah...","Model awal produk untuk diuji","Produk final","Laporan keuangan","Strategi pemasaran",0],
+    ["Customer feedback penting untuk...","Meningkatkan kualitas produk","Mengurangi biaya","Memperbanyak karyawan","Meningkatkan harga",0],
+    ["Break-even point adalah...","Titik impas antara pendapatan dan biaya","Titik keuntungan maksimal","Titik kerugian terbesar","Titik harga optimal",0],
+    ["Teknik kerajinan batik berasal dari...","Indonesia","India","Jepang","China",0],
+    ["E-commerce memungkinkan transaksi...","Secara online melalui internet","Hanya tatap muka","Hanya melalui telepon","Hanya melalui pos",0],
+    ["Manajemen risiko dalam bisnis bertujuan...","Mengidentifikasi dan mengelola risiko","Menghilangkan semua risiko","Mengabaikan risiko","Meningkatkan risiko",0],
+    ["Pengembangan usaha yang berkelanjutan memperhatikan aspek...","Ekonomi, sosial, dan lingkungan","Keuntungan saja","Produksi saja","Pemasaran saja",0],
+    ["Proposal usaha harus mencantumkan...","Latar belakang, tujuan, analisis, keuangan","Hanya latar belakang","Hanya tujuan","Hanya keuangan",0],
+  ],
+  jepang: [
+    ["Hiragana digunakan untuk menulis...","Kata-kata asli Jepang","Kata serapan asing","Nama tempat","Onomatope saja",0],
+    ["Katakana digunakan untuk menulis...","Kata serapan dari bahasa asing","Kata asli Jepang","Nama keluarga","Angka",0],
+    ["Cara menyapa di pagi hari dalam bahasa Jepang adalah...","Ohayou gozaimasu","Konnichiwa","Konbanwa","Oyasumi",0],
+    ["'Arigatou gozaimasu' berarti...","Terima kasih","Selamat pagi","Permisi","Maaf",0],
+    ["Kata ganti orang pertama informal dalam bahasa Jepang adalah...","Watashi/Boku","Anata","Kare","Kanojo",0],
+    ["Angka 1 dalam bahasa Jepang adalah...","Ichi","Ni","San","Shi",0],
+    ["'Sumimasen' berarti...","Permisi/Maaf","Terima kasih","Selamat datang","Sampai jumpa",0],
+    ["Partikel 'は (wa)' berfungsi sebagai...","Penanda topik kalimat","Penanda objek","Penanda tempat","Penanda waktu",0],
+    ["'Taberu' (食べる) berarti...","Makan","Minum","Tidur","Berjalan",0],
+    ["Sistem penulisan aksara Cina yang digunakan di Jepang disebut...","Kanji","Hiragana","Katakana","Romaji",0],
+    ["'Nani' (何) berarti...","Apa","Siapa","Di mana","Kapan",0],
+    ["'Doko' (どこ) berarti...","Di mana","Apa","Kapan","Siapa",0],
+    ["Bentuk sopan akhiran verba Jepang menggunakan...","~masu","~ru","~da","~desu",0],
+    ["'Kawaii' (可愛い) berarti...","Lucu/menggemaskan","Keren","Besar","Kecil",0],
+    ["Musim semi di Jepang disebut...","Haru (春)","Natsu (夏)","Aki (秋)","Fuyu (冬)",0],
+    ["'Sayonara' (さようなら) berarti...","Selamat tinggal","Selamat datang","Selamat pagi","Selamat malam",0],
+    ["Mata uang Jepang adalah...","Yen (円)","Won","Yuan","Baht",0],
+    ["'Nihon' (日本) berarti...","Jepang","China","Korea","Indonesia",0],
+    ["Kata 'Sensei' (先生) berarti...","Guru","Murid","Teman","Orang tua",0],
+    ["'Ikimasu' (行きます) berarti...","Pergi","Datang","Kembali","Berhenti",0],
+    ["Partikel 'を (wo/o)' digunakan untuk...","Menandai objek langsung","Menandai subjek","Menandai tempat","Menandai waktu",0],
+    ["'Ookii' (大きい) berarti...","Besar","Kecil","Panjang","Pendek",0],
+    ["'Tanjoubi omedetou' berarti...","Selamat ulang tahun","Selamat tahun baru","Selamat hari raya","Selamat menikah",0],
+    ["'Watashi wa gakusei desu' berarti...","Saya adalah siswa","Saya adalah guru","Saya adalah orang Jepang","Saya suka belajar",0],
+    ["Hari Senin dalam bahasa Jepang adalah...","Getsuyoubi","Kayoubi","Suiyoubi","Mokuyoubi",0],
+    ["'Suki' (好き) berarti...","Suka","Tidak suka","Benci","Biasa saja",0],
+    ["Angka 100 dalam bahasa Jepang adalah...","Hyaku","Sen","Man","Oku",0],
+    ["'Onegaishimasu' berarti...","Tolong/Mohon","Terima kasih","Maaf","Permisi",0],
+    ["'Naze' (なぜ) berarti...","Mengapa","Apa","Di mana","Siapa",0],
+    ["Festival bunga sakura di Jepang disebut...","Hanami","Matsuri","Bon Odori","Shichi-Go-San",0],
+  ],
+  inggris: [
+    ["The subjunctive mood is used to express...","Hypothetical situations and wishes","Past actions","Future certainty","Present facts",0],
+    ["Which sentence uses the past perfect correctly?","She had finished before he arrived","She has finished before he arrive","She finished before he has arrived","She had finish before he arrive",0],
+    ["The word 'ephemeral' means...","Short-lived","Permanent","Ancient","Modern",0],
+    ["In English, a 'gerund' is...","A verb used as a noun (V-ing)","An adjective form","A past tense verb","An auxiliary verb",0],
+    ["'Although' is a...","Subordinating conjunction","Coordinating conjunction","Preposition","Adverb",0],
+    ["The passive voice of 'They built the house' is...","The house was built by them","The house is built by them","The house has built by them","The house built by them",0],
+    ["Which is an example of a conditional type 2?","If I were rich, I would travel","If I am rich, I will travel","If I was rich, I have traveled","If I am rich, I travel",0],
+    ["'Ubiquitous' means...","Present everywhere","Rare","Dangerous","Ancient",0],
+    ["The literary device where a character speaks alone is called...","Soliloquy","Metaphor","Alliteration","Irony",0],
+    ["Which sentence demonstrates correct subject-verb agreement?","Neither of the boys was present","Neither of the boys were present","Neither of the boys are present","Neither of the boys is presents",0],
+    ["A 'thesis statement' in academic writing...","States the main argument of the essay","Lists all the topics","Summarizes the conclusion","Introduces all evidence",0],
+    ["The word 'ameliorate' means...","To improve","To worsen","To ignore","To destroy",0],
+    ["Which is the correct reported speech: 'I am tired'?","He said he was tired","He said he is tired","He said he were tired","He said I was tired",0],
+    ["'Ambiguous' means...","Open to multiple interpretations","Very clear","Definitely wrong","Completely right",0],
+    ["A 'clause' that can stand alone is called...","Independent clause","Dependent clause","Relative clause","Subordinate clause",0],
+    ["The rhetorical device of repetition for emphasis is called...","Anaphora","Metaphor","Simile","Hyperbole",0],
+    ["'Pragmatic' means...","Dealing with practical matters","Idealistic","Theoretical","Emotional",0],
+    ["Which tense is: 'By 2030, she will have completed the project'?","Future perfect","Future simple","Present perfect","Past perfect",0],
+    ["A 'collocation' refers to...","Words that naturally go together","Synonyms","Antonyms","Homophones",0],
+    ["The word 'meticulous' means...","Very careful about details","Careless","Fast","Slow",0],
+    ["'Notwithstanding' is a formal way of saying...","Despite / although","Because","Therefore","However",0],
+    ["Which sentence is grammatically correct?","I wish I were taller","I wish I was taller","I wish I am taller","I wish I be taller",0],
+    ["An 'oxymoron' combines...","Contradictory terms for effect","Similar meanings","Rhyming words","Historical references",0],
+    ["'Corroborate' means...","To confirm or support","To deny","To change","To ignore",0],
+    ["The writing technique of showing rather than telling means...","Using vivid description and action","Summarizing events","Listing facts","Stating emotions directly",0],
+    ["'Jargon' refers to...","Specialized terminology of a field","Simple everyday language","Informal slang","Historical language",0],
+    ["Which word is a 'cognate' with Indonesian 'aktivitas'?","Activity","Activation","Active","Act",0],
+    ["'In spite of' is followed by...","A noun/noun phrase","A full clause","A verb","An adjective",0],
+    ["'Discourse markers' in academic writing include...","Furthermore, However, In addition","Run, Jump, Walk","Happy, Sad, Angry","Red, Blue, Green",0],
+    ["The correct plural of 'criterion' is...","Criteria","Criterions","Criterias","Criterion",0],
+  ],
+};
+
+// Populate quiz db with template data
+MAPEL.forEach(m => {
+  QUIZ_DB[m.id] = (Q_TEMPLATES[m.id] || []).map((q,i) => ({
+    q: q[0], opts: [q[1],q[2],q[3],q[4]], ans: q[5]
+  }));
+});
+
+// ===================== STATE =====================
+let currentUser = null;
+let currentRole = null;
+let activeMapel = null;
+let currentQ = 0;
+let userAnswers = [];
+let quizScores = JSON.parse(localStorage.getItem('tenpelScores') || '[]');
+let messages = JSON.parse(localStorage.getItem('tenpelMessages') || '[]');
+let customSoal = JSON.parse(localStorage.getItem('tenpelSoal') || '[]');
+let activeConvId = null;
+
+// ===================== AUTH =====================
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginError');
+  if (USERS[u] && USERS[u].pass === p) {
+    currentUser = u;
+    currentRole = USERS[u].role;
+    err.style.display = 'none';
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    initHomeScreen();
+  } else {
+    err.style.display = 'block';
+    document.getElementById('loginPass').value = '';
+  }
+}
+
+function doLogout() {
+  currentUser = null; currentRole = null;
+  document.getElementById('homeScreen').classList.remove('active');
+  document.getElementById('loginScreen').classList.add('active');
+}
+
+// ===================== HOME =====================
+function initHomeScreen() {
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('homeScreen').classList.add('active');
+
+  // Set user info
+  const u = USERS[currentUser];
+  document.getElementById('userDisplayName').textContent = currentUser;
+  document.getElementById('userDisplayRole').textContent = currentRole === 'guru' ? '👨‍🏫 Guru' : '🎒 Siswa';
+  document.getElementById('userAvatar').textContent = u.avatar;
+
+  // Role buttons
+  const btnG = document.getElementById('btnGuru');
+  const btnM = document.getElementById('btnMurid');
+  if (currentRole === 'guru') {
+    btnG.disabled = false; btnM.disabled = true;
+    btnG.classList.add('active-role');
+    document.getElementById('guruFeats').style.display = '';
+    document.getElementById('muridFeats').style.display = 'none';
+    document.getElementById('welcomeTitle').textContent = 'Selamat Datang, Guru 👨‍🏫';
+  } else {
+    btnM.disabled = false; btnG.disabled = true;
+    btnM.classList.add('active-role');
+    document.getElementById('muridFeats').style.display = '';
+    document.getElementById('guruFeats').style.display = 'none';
+    document.getElementById('welcomeTitle').textContent = 'Selamat Datang, Siswa 🎒';
+  }
+
+  // Init panels
+  renderMapelGrid();
+  populateSelects();
+  showPanel('welcome');
+}
+
+function switchRole(r) {
+  // Role is locked by login, buttons just highlight
+}
+
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.feat-btn').forEach(b => b.classList.remove('active'));
+
+  const map = {
+    welcome: 'panelWelcome', quiz: 'panelQuiz', skorMurid: 'panelSkorMurid',
+    skorGuru: 'panelSkorGuru', tanya: 'panelTanya', jawab: 'panelJawab',
+    isiSoal: 'panelIsiSoal'
+  };
+  if (map[name]) document.getElementById(map[name]).classList.add('active');
+
+  if (name === 'quiz') {
+    document.getElementById('quizMapelList').style.display = '';
+    document.getElementById('quizActive').style.display = 'none';
+    document.getElementById('quizResult').style.display = 'none';
+  }
+  if (name === 'skorMurid') renderSkorMurid();
+  if (name === 'skorGuru') renderSkorGuru();
+  if (name === 'jawab') renderJawabPanel();
+  if (name === 'tanya') renderTanyaPanel();
+
+  closeSidebar();
+}
+
+// ===================== MAPEL GRID =====================
+function renderMapelGrid() {
+  const grid = document.getElementById('mapelGrid');
+  grid.innerHTML = '';
+  MAPEL.forEach(m => {
+    const div = document.createElement('div');
+    div.className = `mapel-card ${m.cat}`;
+    const tagLabel = { ipa: 'IPA', ips: 'IPS', umum: 'Umum' }[m.cat];
+    const tagClass = { ipa: 'tag-ipa', ips: 'tag-ips', umum: 'tag-umum' }[m.cat];
+    div.innerHTML = `
+      <div class="mapel-icon">${m.icon}</div>
+      <div class="mapel-name">${m.name}</div>
+      <span class="mapel-tag ${tagClass}">${tagLabel}</span>
+    `;
+    div.onclick = () => startQuiz(m.id);
+    grid.appendChild(div);
+  });
+}
+
+function populateSelects() {
+  const sel1 = document.getElementById('tanyaMapelSelect');
+  const sel2 = document.getElementById('soalMapelSelect');
+  [sel1, sel2].forEach(sel => {
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— Pilih Mata Pelajaran —</option>';
+    MAPEL.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id; opt.textContent = m.name;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+// ===================== QUIZ LOGIC =====================
+function startQuiz(mapelId) {
+  activeMapel = mapelId;
+  currentQ = 0;
+  const allQ = [...(QUIZ_DB[mapelId] || []), ...customSoal.filter(s => s.mapel === mapelId)];
+  userAnswers = new Array(Math.min(allQ.length, 30)).fill(null);
+
+  document.getElementById('quizMapelList').style.display = 'none';
+  document.getElementById('quizActive').style.display = '';
+  document.getElementById('quizResult').style.display = 'none';
+
+  const m = MAPEL.find(x => x.id === mapelId);
+  document.getElementById('quizMapelTitle').textContent = m ? m.name : mapelId;
+  renderQuestion();
+}
+
+function getActiveQuestions() {
+  const all = [...(QUIZ_DB[activeMapel] || []), ...customSoal.filter(s => s.mapel === activeMapel)];
+  return all.slice(0, 30);
+}
+
+function renderQuestion() {
+  const qs = getActiveQuestions();
+  const total = qs.length;
+  const q = qs[currentQ];
+  if (!q) return;
+
+  document.getElementById('questionNum').textContent = `SOAL ${currentQ + 1}`;
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('quizCounter').textContent = `Soal ${currentQ + 1}/${total}`;
+  document.getElementById('quizProgressFill').style.width = `${((currentQ + 1) / total) * 100}%`;
+
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (userAnswers[currentQ] === i ? ' selected' : '');
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span> ${opt}`;
+    btn.onclick = () => selectOption(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('btnPrev').style.visibility = currentQ > 0 ? 'visible' : 'hidden';
+  const btnNext = document.getElementById('btnNext');
+  if (currentQ === total - 1) {
+    btnNext.textContent = 'Selesai ✓';
+    btnNext.className = 'btn-nav btn-next btn-submit';
+    btnNext.onclick = submitQuiz;
+  } else {
+    btnNext.textContent = 'Selanjutnya →';
+    btnNext.className = 'btn-nav btn-next';
+    btnNext.onclick = nextQuestion;
+  }
+}
+
+function selectOption(i) {
+  userAnswers[currentQ] = i;
+  renderQuestion();
+}
+
+function prevQuestion() { if (currentQ > 0) { currentQ--; renderQuestion(); } }
+function nextQuestion() { const qs = getActiveQuestions(); if (currentQ < qs.length - 1) { currentQ++; renderQuestion(); } }
+
+function submitQuiz() {
+  const qs = getActiveQuestions();
+  let correct = 0;
+  qs.forEach((q, i) => { if (userAnswers[i] === q.ans) correct++; });
+  const score = Math.round((correct / qs.length) * 100);
+  const m = MAPEL.find(x => x.id === activeMapel);
+
+  // Save score
+  const entry = {
+    user: currentUser,
+    mapel: activeMapel,
+    mapelName: m ? m.name : activeMapel,
+    score, correct, total: qs.length,
+    date: new Date().toLocaleDateString('id-ID')
+  };
+  quizScores.push(entry);
+  localStorage.setItem('tenpelScores', JSON.stringify(quizScores));
+
+  showResult(score, m, correct, qs.length);
+}
+
+function showResult(score, m, correct, total) {
+  document.getElementById('quizActive').style.display = 'none';
+  document.getElementById('quizResult').style.display = '';
+
+  document.getElementById('resultScore').textContent = score;
+  document.getElementById('resultMapel').textContent = m ? m.name : activeMapel;
+
+  let msg = '', rec = '', recClass = '';
+  if (score >= 80) { msg = `Luar biasa! Kamu sangat menguasai ${m?.name}. Pertahankan! 🌟`; }
+  else if (score >= 60) { msg = `Bagus! Kamu cukup menguasai ${m?.name}. Terus belajar! 📚`; }
+  else { msg = `Jangan menyerah! Belajar lebih giat untuk ${m?.name}. 💪`; }
+
+  if (m?.cat === 'ipa') { rec = `✅ Hasil ini menunjukkan kamu cocok untuk peminatan <strong>IPA</strong>`; recClass = 'rec-ipa'; }
+  else if (m?.cat === 'ips') { rec = `✅ Hasil ini menunjukkan kamu cocok untuk peminatan <strong>IPS</strong>`; recClass = 'rec-ips'; }
+  else { rec = `📌 Mata pelajaran ini mendukung berbagai jalur peminatan`; recClass = 'rec-ipa'; }
+
+  document.getElementById('resultMsg').textContent = `${msg} (${correct}/${total} benar)`;
+  const recEl = document.getElementById('resultRec');
+  recEl.innerHTML = rec;
+  recEl.className = `result-recommendation ${recClass}`;
+}
+
+function retryQuiz() { startQuiz(activeMapel); }
+function backToMapel() {
+  activeMapel = null;
+  document.getElementById('quizMapelList').style.display = '';
+  document.getElementById('quizActive').style.display = 'none';
+  document.getElementById('quizResult').style.display = 'none';
+}
+
+// ===================== SKOR =====================
+function renderSkorMurid() {
+  const myScores = quizScores.filter(s => s.user === currentUser);
+  const tbody = document.getElementById('skorMuridBody');
+  const empty = document.getElementById('emptySkorMurid');
+  tbody.innerHTML = '';
+  if (!myScores.length) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  myScores.slice().reverse().forEach(s => {
+    const cls = s.score >= 80 ? 'badge-high' : s.score >= 60 ? 'badge-mid' : 'badge-low';
+    const m = MAPEL.find(x => x.id === s.mapel);
+    const cat = m?.cat === 'ipa' ? '🔬 IPA' : m?.cat === 'ips' ? '🌍 IPS' : '📌 Umum';
+    tbody.innerHTML += `<tr>
+      <td>${s.mapelName}</td>
+      <td><span class="score-badge ${cls}">${s.score}/100</span></td>
+      <td>${s.correct}/${s.total} benar</td>
+      <td>${cat}</td>
+      <td>${s.date}</td>
+    </tr>`;
+  });
+}
+
+function renderSkorGuru() {
+  const tbody = document.getElementById('skorGuruBody');
+  const empty = document.getElementById('emptySkorGuru');
+  tbody.innerHTML = '';
+  if (!quizScores.length) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  quizScores.slice().reverse().forEach(s => {
+    const cls = s.score >= 80 ? 'badge-high' : s.score >= 60 ? 'badge-mid' : 'badge-low';
+    tbody.innerHTML += `<tr>
+      <td>${s.user}</td>
+      <td>${s.mapelName}</td>
+      <td><span class="score-badge ${cls}">${s.score}/100</span></td>
+      <td>${s.correct}/${s.total} benar</td>
+      <td>${s.date}</td>
+    </tr>`;
+  });
+}
+
+// ===================== TANYA / CHAT =====================
+function renderTanyaPanel() {
+  // Render murid's messages
+  renderChatMessages('chatMuridMessages', currentUser);
+}
+
+function sendTanya() {
+  const input = document.getElementById('tanyaInput');
+  const mapelSel = document.getElementById('tanyaMapelSelect');
+  const text = input.value.trim();
+  if (!text) return;
+  const mapel = mapelSel.value || 'umum';
+  const mapelName = mapelSel.options[mapelSel.selectedIndex]?.text || 'Umum';
+  const msg = { id: Date.now(), from: currentUser, role: 'murid', mapel, mapelName, text, time: new Date().toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'}) };
+  messages.push(msg);
+  localStorage.setItem('tenpelMessages', JSON.stringify(messages));
+  input.value = '';
+  renderChatMessages('chatMuridMessages', currentUser);
+  showToast('Pertanyaan terkirim ke guru!', 'success');
+}
+
+function renderChatMessages(containerId, user) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const userMsgs = messages.filter(m => m.from === user || m.replyTo === user);
+  const html = userMsgs.map(m => {
+    const isSent = m.from === user;
+    const avatar = isSent ? '🎒' : '👨‍🏫';
+    return `<div class="chat-msg ${isSent ? 'sent' : 'received'}">
+      <div class="msg-avatar">${avatar}</div>
+      <div>
+        <div class="msg-bubble">${m.text}${m.mapelName ? `<br><small style="opacity:0.7">📚 ${m.mapelName}</small>` : ''}</div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+    </div>`;
+  }).join('');
+  container.innerHTML = html || `<div class="chat-msg received"><div class="msg-avatar">👨‍🏫</div><div><div class="msg-bubble">Halo! Saya siap menjawab pertanyaanmu. Pilih mata pelajaran dan tulis pertanyaanmu! 😊</div></div></div>`;
+  container.scrollTop = container.scrollHeight;
+}
+
+// ===================== JAWAB (GURU) =====================
+function renderJawabPanel() {
+  const convList = document.getElementById('jawabConvList');
+  const students = [...new Set(messages.map(m => m.from))].filter(u => u !== currentUser);
+  if (!students.length) {
+    convList.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>Belum ada pertanyaan dari siswa.</p></div>';
+    return;
+  }
+  convList.innerHTML = '<div class="conversation-list">' + students.map(s => {
+    const lastMsg = messages.filter(m => m.from === s).slice(-1)[0];
+    return `<div class="conv-item ${activeConvId === s ? 'active' : ''}" onclick="openConv('${s}')">
+      <div class="conv-student">🎒 ${s}</div>
+      <div class="conv-preview">${lastMsg?.text?.substring(0,60) || '...'}${(lastMsg?.text?.length || 0) > 60 ? '...' : ''}</div>
+      <div class="conv-tag">📚 ${lastMsg?.mapelName || ''}</div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function openConv(studentId) {
+  activeConvId = studentId;
+  renderJawabPanel();
+  const chatArea = document.getElementById('jawabChatArea');
+  chatArea.style.display = 'flex';
+  const chatMsgs = document.getElementById('chatGuruMessages');
+  const allMsgs = messages.filter(m => m.from === studentId || (m.from === currentUser && m.replyTo === studentId));
+  chatMsgs.innerHTML = allMsgs.map(m => {
+    const isSent = m.from !== studentId;
+    return `<div class="chat-msg ${isSent ? 'sent' : 'received'}">
+      <div class="msg-avatar">${isSent ? '👨‍🏫' : '🎒'}</div>
+      <div>
+        <div class="msg-bubble">${m.text}</div>
+        <div class="msg-time">${m.time}</div>
+      </div>
+    </div>`;
+  }).join('') || '<div style="text-align:center;padding:20px;color:var(--text-light)">Mulai balas pertanyaan siswa...</div>';
+  chatMsgs.scrollTop = chatMsgs.scrollHeight;
+}
+
+function sendJawab() {
+  if (!activeConvId) return;
+  const input = document.getElementById('jawabInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const msg = { id: Date.now(), from: currentUser, role: 'guru', replyTo: activeConvId, text, time: new Date().toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit'}) };
+  messages.push(msg);
+  localStorage.setItem('tenpelMessages', JSON.stringify(messages));
+  input.value = '';
+  openConv(activeConvId);
+  showToast('Balasan terkirim!', 'success');
+}
+
+// ===================== ISI SOAL =====================
+function addSoal() {
+  const mapel = document.getElementById('soalMapelSelect').value;
+  const q = document.getElementById('soalPertanyaan').value.trim();
+  const opA = document.getElementById('opA').value.trim();
+  const opB = document.getElementById('opB').value.trim();
+  const opC = document.getElementById('opC').value.trim();
+  const opD = document.getElementById('opD').value.trim();
+  const correctEl = document.querySelector('input[name="correctOp"]:checked');
+
+  if (!mapel || !q || !opA || !opB || !opC || !opD || !correctEl) {
+    showToast('Lengkapi semua field terlebih dahulu!', 'error'); return;
+  }
+
+  const soal = { id: Date.now(), mapel, q, opts: [opA, opB, opC, opD], ans: parseInt(correctEl.value) };
+  customSoal.push(soal);
+  QUIZ_DB[mapel] = [...(QUIZ_DB[mapel] || [])];
+  if (QUIZ_DB[mapel].length < 30) QUIZ_DB[mapel].push(soal);
+  localStorage.setItem('tenpelSoal', JSON.stringify(customSoal));
+
+  ['soalPertanyaan','opA','opB','opC','opD'].forEach(id => document.getElementById(id).value = '');
+  if (correctEl) correctEl.checked = false;
+  renderAddedSoal();
+  showToast('Soal berhasil ditambahkan!', 'success');
+}
+
+function renderAddedSoal() {
+  const list = document.getElementById('addedSoalList');
+  if (!customSoal.length) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>Belum ada soal yang ditambahkan.</p></div>'; return; }
+  list.innerHTML = customSoal.slice().reverse().map(s => {
+    const m = MAPEL.find(x => x.id === s.mapel);
+    return `<div class="soal-item">
+      <div>
+        <div class="soal-item-text">${s.q}</div>
+        <div class="soal-item-mapel">📚 ${m?.name || s.mapel} | ✅ Jawaban: ${['A','B','C','D'][s.ans]}</div>
+      </div>
+      <button class="btn-del-soal" onclick="deleteSoal(${s.id})">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteSoal(id) {
+  customSoal = customSoal.filter(s => s.id !== id);
+  localStorage.setItem('tenpelSoal', JSON.stringify(customSoal));
+  renderAddedSoal();
+  showToast('Soal dihapus.', 'success');
+}
+
+// ===================== UI HELPERS =====================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Init added soal list
+renderAddedSoal();
+
+// Allow Enter key on login
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+</script>
+</body>
+</html>
